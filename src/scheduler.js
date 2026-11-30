@@ -48,6 +48,7 @@ class Scheduler {
 
   skip() {
     if (this.status === 'stopped') return;
+    this.inDelay = false;
     this._fire();
   }
 
@@ -62,18 +63,21 @@ class Scheduler {
 
   _fire() {
     const n = this.getCount();
-    if (!this.inDelay && this.delaySec > 0 && n > 0 && this.activeIndex === n - 1) {
-      this.inDelay = true;
-      this.endAt = this.now() + this.delaySec * 1000;
-      this.remainingMs = this.delaySec * 1000;
+    if (this.inDelay) { // delay over: start next interval, no fire
+      this.inDelay = false;
+      this.endAt = this.now() + this.intervalSec * 1000;
+      this.remainingMs = this.intervalSec * 1000;
       return;
     }
-    this.inDelay = false;
-    this.endAt = this.now() + this.intervalSec * 1000;
-    this.remainingMs = this.intervalSec * 1000;
-    if (n === 0) return;
-    this.activeIndex = (this.activeIndex + 1) % n;
-    this.onFire(this.activeIndex);
+    if (n > 0) {
+      this.activeIndex = (this.activeIndex + 1) % n;
+      this.onFire(this.activeIndex);
+    }
+    // every interval end is a round: pause for delaySec before the next interval
+    const ms = (n > 0 && this.delaySec > 0 ? this.delaySec : this.intervalSec) * 1000;
+    this.inDelay = n > 0 && this.delaySec > 0;
+    this.endAt = this.now() + ms;
+    this.remainingMs = ms;
   }
 
   snapshot() {
