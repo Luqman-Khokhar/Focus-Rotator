@@ -96,6 +96,7 @@ function registerIpc() {
   ipcMain.handle('timer:stop', () => { scheduler.stop(); changed(); });
   ipcMain.handle('timer:skip', () => { scheduler.skip(); changed(); });
   ipcMain.handle('interval:set', (_e, sec) => { scheduler.setInterval(store.setIntervalSec(sec)); changed(); });
+  ipcMain.handle('delay:set', (_e, sec) => { scheduler.setDelay(store.setDelaySec(sec)); changed(); });
   ipcMain.handle('targets:add', (_e, t) => {
     const added = store.add({ kind: str(t && t.kind, 10), label: str(t && t.label, 80), value: str(t && t.value, 500), wclass: str(t && t.wclass, 120), wid: str(t && t.wid, 20) });
     changed(); return !!added;
@@ -123,6 +124,7 @@ app.whenReady().then(() => {
   store = createStore(path.join(app.getPath('userData'), 'state.json'));
   scheduler = new Scheduler({
     intervalSec: store.get().intervalSec,
+    delaySec: store.get().delaySec,
     getCount: () => store.get().targets.length,
     onFire: (i) => { const t = store.get().targets[i]; if (t) raise(t); },
   });

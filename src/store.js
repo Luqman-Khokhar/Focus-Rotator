@@ -20,6 +20,12 @@ function clean(t) {
   return out;
 }
 
+function clampDelay(n) {
+  n = Math.round(Number(n));
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(MAX_SEC, Math.max(0, n));
+}
+
 function clampSec(n) {
   n = Math.round(Number(n));
   if (!Number.isFinite(n)) return 180;
@@ -27,10 +33,11 @@ function clampSec(n) {
 }
 
 function createStore(file) {
-  let data = { intervalSec: 180, targets: [] };
+  let data = { intervalSec: 180, delaySec: 0, targets: [] };
   try {
     const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
     data.intervalSec = clampSec(raw.intervalSec);
+    data.delaySec = clampDelay(raw.delaySec);
     data.targets = (Array.isArray(raw.targets) ? raw.targets : []).map(clean).filter(Boolean);
   } catch (_) { /* first run or corrupt file: defaults */ }
 
@@ -42,6 +49,7 @@ function createStore(file) {
   return {
     get: () => data,
     setIntervalSec(n) { data.intervalSec = clampSec(n); save(); return data.intervalSec; },
+    setDelaySec(n) { data.delaySec = clampDelay(n); save(); return data.delaySec; },
     add(t) { const c = clean({ ...t, id: undefined }); if (!c) return null; data.targets.push(c); save(); return c; },
     setAction(id, action) {
       const t = data.targets.find((x) => x.id === id);

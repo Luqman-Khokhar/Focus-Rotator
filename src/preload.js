@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('rotator', {
   stop: call('timer:stop'),
   skip: call('timer:skip'),
   setInterval: call('interval:set'),
+  setDelay: call('delay:set'),
   addTarget: call('targets:add'),
   removeTarget: call('targets:remove'),
   setAction: call('targets:action'),
