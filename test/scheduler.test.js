@@ -99,3 +99,14 @@ test('clampSec bounds', () => {
   assert.strictEqual(clampSec('abc'), 180);
   assert.strictEqual(clampSec(999999), 86400);
 });
+
+test('delay pauses between rounds', () => {
+  let t = 0; const fired = [];
+  const s = new Scheduler({ intervalSec: 10, delaySec: 30, getCount: () => 2, onFire: (i) => fired.push(i), now: () => t });
+  s.start();
+  t = 10000; s.tick(); t = 20000; s.tick(); // fires 0, 1
+  t = 30000; s.tick(); // round done: delay begins, no fire
+  if (fired.join() !== '0,1' || !s.inDelay) throw new Error('delay not entered');
+  t = 59000; s.tick(); if (fired.length !== 2) throw new Error('fired early');
+  t = 60000; s.tick(); if (fired.join() !== '0,1,0' || s.inDelay) throw new Error('did not resume');
+});

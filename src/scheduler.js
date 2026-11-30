@@ -2,11 +2,13 @@
 
 // Pure round-robin timer. No Electron, no I/O: clock and side effects are injected.
 class Scheduler {
-  constructor({ getCount, onFire, now = Date.now, intervalSec = 180 }) {
+  constructor({ getCount, onFire, now = Date.now, intervalSec = 180, delaySec = 0 }) {
     this.getCount = getCount;
     this.onFire = onFire;
     this.now = now;
     this.intervalSec = intervalSec;
+    this.delaySec = delaySec;
+    this.inDelay = false; // waiting between end of a round and start of the next
     this.status = 'stopped'; // stopped | running | paused
     this.activeIndex = -1;
     this.endAt = 0;
@@ -15,8 +17,13 @@ class Scheduler {
 
   setInterval(sec) {
     this.intervalSec = sec;
+    if (this.inDelay) return;
     this.remainingMs = sec * 1000;
     if (this.status === 'running') this.endAt = this.now() + this.remainingMs;
+  }
+
+  setDelay(sec) {
+    this.delaySec = sec;
   }
 
   start() {
@@ -34,6 +41,7 @@ class Scheduler {
 
   stop() {
     this.status = 'stopped';
+    this.inDelay = false;
     this.activeIndex = -1;
     this.remainingMs = this.intervalSec * 1000;
   }
@@ -54,6 +62,13 @@ class Scheduler {
 
   _fire() {
     const n = this.getCount();
+    if (!this.inDelay && this.delaySec > 0 && n > 0 && this.activeIndex === n - 1) {
+      this.inDelay = true;
+      this.endAt = this.now() + this.delaySec * 1000;
+      this.remainingMs = this.delaySec * 1000;
+      return;
+    }
+    this.inDelay = false;
     this.endAt = this.now() + this.intervalSec * 1000;
     this.remainingMs = this.intervalSec * 1000;
     if (n === 0) return;
@@ -64,7 +79,7 @@ class Scheduler {
   snapshot() {
     const remainingMs = this.status === 'running' ? Math.max(0, this.endAt - this.now()) : this.remainingMs;
     return {
-      status: this.status, intervalSec: this.intervalSec, remainingMs,
+      status: this.status, intervalSec: this.intervalSec, delaySec: this.delaySec, inDelay: this.inDelay, remainingMs,
       endAt: this.status === 'running' ? this.endAt : 0,
       activeIndex: this.activeIndex,
     };

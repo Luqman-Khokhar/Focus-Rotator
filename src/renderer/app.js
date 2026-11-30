@@ -6,6 +6,7 @@ const ACTION_LABEL = { none: 'Nothing', scroll: 'Scroll down a page', tab: 'Next
 let last = null;
 let clockTimer = null;
 let editingInterval = false;
+let editingDelay = false;
 
 function fmt(ms) {
   const s = Math.ceil(ms / 1000);
@@ -36,7 +37,7 @@ document.addEventListener('visibilitychange', tickClock);
 function render(s) {
   last = s;
   tickClock();
-  $('status').textContent = s.status === 'running' ? 'Running' : s.status === 'paused' ? 'Paused' : 'Stopped';
+  $('status').textContent = s.status === 'running' ? (s.inDelay ? 'Delay' : 'Running') : s.status === 'paused' ? 'Paused' : 'Stopped';
   $('toggle').textContent = s.status === 'running' ? 'Pause' : s.status === 'paused' ? 'Resume' : 'Start';
   $('skip').disabled = s.status === 'stopped' || s.targets.length === 0;
   $('stop').disabled = s.status === 'stopped';
@@ -44,6 +45,10 @@ function render(s) {
   if (!editingInterval) {
     $('minutes').value = Math.floor(s.intervalSec / 60);
     $('seconds').value = s.intervalSec % 60;
+  }
+  if (!editingDelay) {
+    $('delay-minutes').value = Math.floor(s.delaySec / 60);
+    $('delay-seconds').value = s.delaySec % 60;
   }
 
   const ul = $('targets');
@@ -165,6 +170,16 @@ $('quit').addEventListener('click', () => api.quit());
     const m = Math.max(0, Math.floor(Number($('minutes').value) || 0));
     const s = Math.min(59, Math.max(0, Math.floor(Number($('seconds').value) || 0)));
     api.setInterval(m * 60 + s); // main clamps to 5s..24h
+  });
+});
+
+['delay-minutes', 'delay-seconds'].forEach((id) => {
+  $(id).addEventListener('focus', () => { editingDelay = true; });
+  $(id).addEventListener('blur', () => { editingDelay = false; });
+  $(id).addEventListener('change', () => {
+    const m = Math.max(0, Math.floor(Number($('delay-minutes').value) || 0));
+    const s = Math.min(59, Math.max(0, Math.floor(Number($('delay-seconds').value) || 0)));
+    api.setDelay(m * 60 + s); // main clamps to 0..24h
   });
 });
 
